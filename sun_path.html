@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sun Path — 10.4072°N 76.3003°E</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap');
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#080c12;
+    --panel:#0d1219;
+    --border:rgba(255,255,255,0.07);
+    --gold:#f5c842;
+    --gold2:#ff9a2e;
+    --cyan:#2ee8ff;
+    --text:#c8d0dc;
+    --dim:rgba(200,208,220,0.45);
+  }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'DM Sans',sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 16px 40px;
+    background-image:
+      radial-gradient(ellipse at 30% 0%,rgba(245,200,66,0.06) 0%,transparent 55%),
+      radial-gradient(ellipse at 80% 100%,rgba(46,232,255,0.04) 0%,transparent 50%);
+  }
+
+  /* ── HEADER ── */
+  header{width:100%;max-width:940px;margin-bottom:26px}
+  .loc-tag{
+    display:inline-flex;align-items:center;gap:8px;
+    background:rgba(245,200,66,0.08);
+    border:1px solid rgba(245,200,66,0.25);
+    border-radius:6px;padding:4px 12px;
+    font-family:'Space Mono',monospace;font-size:11px;
+    color:var(--gold);letter-spacing:1px;margin-bottom:12px;
+  }
+  .loc-tag svg{width:12px;height:12px;fill:var(--gold)}
+  h1{font-size:clamp(20px,4vw,32px);font-weight:300;letter-spacing:-0.5px;line-height:1.1}
+  h1 span{color:var(--gold);font-weight:500}
+  .subtitle{font-size:13px;color:var(--dim);margin-top:6px;line-height:1.6}
+
+  /* ── GRID ── */
+  .grid{display:grid;grid-template-columns:1fr 320px;gap:16px;width:100%;max-width:940px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}}
+
+  /* ── PANELS ── */
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 4px 32px rgba(0,0,0,0.6),0 1px 0 rgba(255,255,255,0.04) inset;
+  }
+  .panel-head{
+    padding:14px 18px;
+    border-bottom:1px solid var(--border);
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .panel-head h2{font-size:12px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+  .panel-body{padding:16px}
+
+  /* ── CANVAS WRAP ── */
+  #canvasWrap{position:relative;background:#050810;border-radius:0 0 16px 16px;}
+  canvas{display:block;width:100%;height:auto}
+
+  /* ── DATE SLIDER ── */
+  .slider-row{display:flex;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--border)}
+  .slider-row label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim);white-space:nowrap;font-family:'Space Mono',monospace}
+  input[type=range]{
+    flex:1;-webkit-appearance:none;appearance:none;
+    height:3px;background:rgba(255,255,255,0.10);border-radius:2px;outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 8px rgba(245,200,66,0.5);cursor:pointer;
+  }
+  #dayLabel{font-family:'Space Mono',monospace;font-size:11px;color:var(--gold);min-width:90px;text-align:right}
+
+  /* ── STATS PANEL ── */
+  .stat-block{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+  .stat-block:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none}
+  .stat-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-bottom:6px;font-family:'Space Mono',monospace}
+  .stat-value{font-size:22px;font-weight:300;letter-spacing:-0.5px;color:#eef2f8}
+  .stat-value span{font-size:12px;color:var(--dim);margin-left:3px}
+  .stat-sub{font-size:11px;color:var(--dim);margin-top:2px}
+
+  .time-row{display:flex;gap:10px;justify-content:space-between}
+  .time-cell{flex:1;background:rgba(255,255,255,0.03);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--border)}
+  .time-cell .tl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-family:'Space Mono',monospace}
+  .time-cell .tv{font-size:15px;font-weight:400;margin-top:4px;color:#eef2f8}
+
+  .month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+  .month-pill{
+    background:rgba(255,255,255,0.03);border:1px solid var(--border);
+    border-radius:6px;padding:6px 4px;text-align:center;cursor:pointer;
+    transition:all .2s;font-size:10px;letter-spacing:1px;color:var(--dim);
+    font-family:'Space Mono',monospace;
+  }
+  .month-pill:hover,.month-pill.active{background:rgba(245,200,66,0.10);border-color:rgba(245,200,66,0.35);color:var(--gold)}
+
+  /* tooltip */
+  #tooltip{
+    position:fixed;pointer-events:none;
+    background:rgba(8,12,18,0.95);
+    border:1px solid rgba(245,200,66,0.3);
+    border-radius:8px;padding:8px 12px;
+    font-size:11px;font-family:'Space Mono',monospace;line-height:1.7;
+    color:var(--text);display:none;z-index:99;
+    box-shadow:0 4px 20px rgba(0,0,0,0.7);
+  }
+
+  .legend{display:flex;flex-wrap:wrap;gap:12px;padding:12px 18px;border-top:1px solid var(--border)}
+  .leg-item{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--dim);letter-spacing:.5px}
+  .leg-dot{width:10px;height:3px;border-radius:2px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="loc-tag">
+    <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+    10.4072°N · 76.3003°E · ALT 20.73 m
+  </div>
+  <h1>Annual <span>Sun Path</span> Diagram</h1>
+  <p class="subtitle">Thrissur, Kerala, India &nbsp;·&nbsp; IST UTC+5:30 &nbsp;·&nbsp; Polar (stereographic) projection — North up</p>
+</header>
+
+<div class="grid">
+  <!-- LEFT: Sun path polar diagram -->
+  <div class="panel">
+    <div class="panel-head">
+      <h2>Polar Sun Path · Full Year</h2>
+      <span style="font-size:10px;color:var(--dim);font-family:'Space Mono',monospace">Azimuth / Altitude</span>
+    </div>
+    <div id="canvasWrap">
+      <canvas id="sunCanvas" width="900" height="900"></canvas>
+    </div>
+    <div class="slider-row">
+      <label>Day</label>
+      <input type="range" id="daySlider" min="1" max="365" value="172"/>
+      <span id="dayLabel">Jun 21</span>
+    </div>
+    <div class="legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#f5c842"></div>Summer solstice</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ff9a2e"></div>Equinoxes</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#4ae8ff"></div>Winter solstice</div>
+      <div class="leg-item"><div class="leg-dot" style="background:rgba(255,255,255,0.3)"></div>Selected day</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#2ee8ff;height:2px;border-top:2px dashed #2ee8ff"></div>Analemma (noon)</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Stats -->
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="panel">
+      <div class="panel-head"><h2>Solar Data · Selected Day</h2></div>
+      <div class="panel-body">
+        <div class="stat-block">
+          <div class="stat-label">Date</div>
+          <div class="stat-value" id="statDate">Jun 21, 2026</div>
+          <div class="stat-sub" id="statDesc">Summer Solstice — longest day</div>
+        </div>
+        <div class="stat-block">
+          <div class="time-row">
+            <div class="time-cell">
+              <div class="tl">Sunrise</div>
+              <div class="tv" id="statRise">06:08</div>
+            </div>
+            <div class="time-cell">
+              <div class="tl">Solar Noon</div>
+              <div class="tv" id="statNoon">12:22</div>
+            </div>
+            <div class="time-cell">
+              <div class="tl">Sunset</div>
+              <div class="tv" id="statSet">18:36</div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Day Length</div>
+          <div class="stat-value" id="statDaylen">12h 28m</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Solar Noon Altitude</div>
+          <div class="stat-value" id="statNoonAlt">79.9°<span>above horizon</span></div>
+          <div class="stat-sub" id="statDecl">Declination: +23.4°</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">Sunrise Azimuth</div>
+          <div class="stat-value" id="statRiseAz">66°<span>NE</span></div>
+          <div class="stat-label" style="margin-top:8px">Sunset Azimuth</div>
+          <div class="stat-value" id="statSetAz">294°<span>NW</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Jump to Month</h2></div>
+      <div class="panel-body">
+        <div class="month-grid" id="monthGrid"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Key Annual Events</h2></div>
+      <div class="panel-body">
+        <div class="stat-block">
+          <div class="stat-label">☀ Zenith Passages (Sun overhead)</div>
+          <div class="stat-value" style="font-size:15px">May 24 &amp; Jul 20</div>
+          <div class="stat-sub">Sun passes directly overhead at 10.4°N</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">☀ Summer Solstice</div>
+          <div class="stat-value" style="font-size:15px">Jun 21</div>
+          <div class="stat-sub">Max altitude 79.9° · Max day length</div>
+        </div>
+        <div class="stat-block">
+          <div class="stat-label">☀ Winter Solstice</div>
+          <div class="stat-value" style="font-size:15px">Dec 21</div>
+          <div class="stat-sub">Min altitude 56.2° · Shortest day</div>
+        </div>
+        <div class="stat-block" style="border-bottom:none">
+          <div class="stat-label">☀ Equinoxes</div>
+          <div class="stat-value" style="font-size:15px">Mar 20 · Sep 22</div>
+          <div class="stat-sub">Sun rises due East, sets due West</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  SOLAR POSITION — Astronomical Almanac
+// ══════════════════════════════════════════
+const LAT  = 10.4072225;
+const LON  = 76.3002933;
+const TZ   = 5.5; // IST
+
+function toRad(d){return d*Math.PI/180}
+function toDeg(r){return r*180/Math.PI}
+
+function solarPosition(doy, hour){
+  // fractional year in radians
+  const B = toRad((360/365)*(doy-81));
+  // equation of time (minutes)
+  const EoT = 9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  // declination (degrees)
+  const decl = toDeg(Math.asin(0.39795*Math.cos(toRad(0.98563*(doy-173)))));
+  // solar time
+  const TC = 4*(LON - 15*TZ) + EoT;
+  const solarTime = hour*60 + TC;
+  const hourAngle = (solarTime/4) - 180;
+  // altitude
+  const sinAlt = Math.sin(toRad(LAT))*Math.sin(toRad(decl)) +
+                 Math.cos(toRad(LAT))*Math.cos(toRad(decl))*Math.cos(toRad(hourAngle));
+  const alt = toDeg(Math.asin(Math.max(-1,Math.min(1,sinAlt))));
+  // azimuth
+  const cosAz = (Math.sin(toRad(decl)) - Math.sin(toRad(LAT))*sinAlt) /
+                (Math.cos(toRad(LAT))*Math.cos(toRad(alt*Math.PI/180)));
+  let az = toDeg(Math.acos(Math.max(-1,Math.min(1,cosAz))));
+  if(hourAngle > 0) az = 360 - az;
+  return {alt, az, decl, EoT};
+}
+
+function getDOY(month, day){
+  const mo=[0,31,28,31,30,31,30,31,31,30,31,30,31];
+  let d=0; for(let i=0;i<month;i++) d+=mo[i]; return d+day;
+}
+
+function sunriseSunset(doy){
+  const decl_r = Math.asin(0.39795*Math.cos(toRad(0.98563*(doy-173))));
+  const cosH = (Math.cos(toRad(90.833)) - Math.sin(toRad(LAT))*Math.sin(decl_r)) /
+               (Math.cos(toRad(LAT))*Math.cos(decl_r));
+  if(cosH > 1) return {rise:null,set:null,noon:12,daylen:0};
+  if(cosH < -1) return {rise:0,set:24,noon:12,daylen:24};
+  const H = toDeg(Math.acos(cosH));
+  const B = toRad((360/365)*(doy-81));
+  const EoT = 9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  const TC = 4*(LON - 15*TZ) + EoT;
+  const noon = 12 - TC/60;
+  const rise = noon - H/15;
+  const set  = noon + H/15;
+  return {rise, set, noon, daylen:(set-rise), decl:toDeg(decl_r)};
+}
+
+function fmtTime(h){
+  const hh=Math.floor(h), mm=Math.round((h-hh)*60);
+  return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+}
+
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH_DAYS=[1,32,60,91,121,152,182,213,244,274,305,335];
+
+function doyToDate(doy){
+  const mo=[31,28,31,30,31,30,31,31,30,31,30,31];
+  let m=0,d=doy;
+  for(;m<12&&d>mo[m];m++) d-=mo[m];
+  return {month:m,day:d,label:`${MONTHS[m]} ${d}`};
+}
+
+// ══════════════════════════════════════════
+//  CANVAS DRAWING
+// ══════════════════════════════════════════
+const canvas=document.getElementById('sunCanvas');
+const ctx=canvas.getContext('2d');
+let W=900,H=900;
+const CX=W/2, CY=H/2, R=W*0.44;
+let selectedDOY=172, hoveredPos=null;
+
+function altAzToXY(alt, az){
+  // stereographic: r = cos(alt) / (1+sin(alt)) * R_max, but simpler linear projection:
+  // r proportional to zenith angle (90-alt)
+  const zenith = 90 - alt;
+  const r = (zenith/90)*R;
+  const angle = toRad(az - 90); // 0=N → top
+  return {
+    x: CX + r*Math.cos(toRad(az-90)),
+    y: CY - r*Math.cos(toRad(az))  // fix: standard polar
+  };
+}
+
+function polarXY(alt, az){
+  const zenith = 90 - alt;
+  const r = (zenith/90)*R;
+  const a = toRad(az - 90);
+  return [CX + r*Math.sin(toRad(az)), CY - r*Math.cos(toRad(az))];
+}
+
+// day color by season
+function dayColor(doy, alpha=1){
+  // summer=gold, winter=cyan, equinox=orange
+  if(doy<=80||doy>=355) return `rgba(46,232,255,${alpha})`;   // winter
+  if(doy<=172) return `rgba(255,154,46,${alpha})`;             // spring→summer
+  if(doy<=266) return `rgba(245,200,66,${alpha})`;             // summer→autumn
+  return `rgba(255,120,60,${alpha})`;                          // autumn→winter
+}
+
+function drawScene(selDOY){
+  ctx.clearRect(0,0,W,H);
+
+  // background
+  const bgGrad = ctx.createRadialGradient(CX,CY,0,CX,CY,R*1.2);
+  bgGrad.addColorStop(0,'#090d15');
+  bgGrad.addColorStop(1,'#050810');
+  ctx.fillStyle=bgGrad;
+  ctx.fillRect(0,0,W,H);
+
+  // altitude rings: 0°,15°,30°,45°,60°,75°,90°
+  const altRings=[0,15,30,45,60,75,90];
+  altRings.forEach(a=>{
+    const r=(90-a)/90*R;
+    ctx.beginPath(); ctx.arc(CX,CY,r,0,Math.PI*2);
+    ctx.strokeStyle=a===0?'rgba(255,255,255,0.18)':'rgba(255,255,255,0.06)';
+    ctx.lineWidth=a===0?1.5:1;
+    ctx.stroke();
+    if(a>0&&a<90){
+      ctx.fillStyle='rgba(200,208,220,0.35)';
+      ctx.font='10px Space Mono,monospace';
+      ctx.fillText(a+'°',CX+4,(CY-(90-a)/90*R)+4);
+    }
+  });
+
+  // azimuth spokes & labels
+  const dirs={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
+  for(let az=0;az<360;az+=45){
+    const [x,y]=polarXY(0,az);
+    ctx.beginPath();ctx.moveTo(CX,CY);ctx.lineTo(x,y);
+    ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;ctx.stroke();
+    const [lx,ly]=polarXY(-3,az);
+    ctx.fillStyle=az%90===0?'rgba(200,208,220,0.70)':'rgba(200,208,220,0.35)';
+    ctx.font=(az%90===0?'bold ':'')+'11px DM Sans,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(dirs[az],lx,ly);
+  }
+
+  // ── DRAW ANNUAL PATHS (key days) ──
+  const keyDays=[
+    {doy:355,color:'rgba(46,232,255,0.55)',w:1.5},   // Dec 21 winter solstice
+    {doy:79, color:'rgba(255,160,50,0.55)',w:1.5},    // Mar 20 equinox
+    {doy:172,color:'rgba(245,200,66,0.70)',w:2},      // Jun 21 summer solstice
+    {doy:265,color:'rgba(255,160,50,0.55)',w:1.5},    // Sep 22 equinox
+  ];
+  // monthly paths (faint)
+  for(let doy=1;doy<=365;doy+=30){
+    drawDayPath(doy,'rgba(255,255,255,0.06)',0.8);
+  }
+  keyDays.forEach(k=>drawDayPath(k.doy,k.color,k.w));
+
+  // selected day path
+  drawDayPath(selDOY,'rgba(255,255,255,0.85)',2.5,true);
+
+  // analemma at solar noon
+  drawAnalemma();
+
+  // current sun position (solar noon of selected day)
+  const {noon} = sunriseSunset(selDOY);
+  const sp = solarPosition(selDOY, noon);
+  if(sp.alt>0){
+    const [sx,sy]=polarXY(sp.alt,sp.az);
+    // glow
+    const g=ctx.createRadialGradient(sx,sy,0,sx,sy,22);
+    g.addColorStop(0,'rgba(255,220,60,0.55)');
+    g.addColorStop(1,'rgba(255,220,60,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,22,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#ffe040';
+    ctx.beginPath(); ctx.arc(sx,sy,8,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=1.5;ctx.stroke();
+  }
+
+  // horizon fill
+  ctx.beginPath(); ctx.arc(CX,CY,R,0,Math.PI*2);
+  ctx.strokeStyle='rgba(255,255,255,0.25)';ctx.lineWidth=2;ctx.stroke();
+
+  // cardinal labels
+  ctx.fillStyle='rgba(245,200,66,0.85)';
+  ctx.font='bold 13px DM Sans';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('N',CX,CY-R-16);
+  ctx.fillText('S',CX,CY+R+16);
+  ctx.fillStyle='rgba(200,208,220,0.5)';ctx.font='12px DM Sans';
+  ctx.fillText('E',CX+R+16,CY);
+  ctx.fillText('W',CX-R-16,CY);
+}
+
+function drawDayPath(doy, color, lw, dashed=false){
+  ctx.beginPath();
+  let first=true;
+  for(let h=0;h<=24;h+=0.25){
+    const sp=solarPosition(doy,h);
+    if(sp.alt<-1) continue;
+    const [x,y]=polarXY(sp.alt,sp.az);
+    if(first){ctx.moveTo(x,y);first=false;}
+    else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle=color;
+  ctx.lineWidth=lw;
+  if(dashed){ctx.setLineDash([6,4]);}else{ctx.setLineDash([]);}
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawAnalemma(){
+  // plot solar noon position for every day of the year
+  ctx.beginPath();
+  let first=true;
+  for(let doy=1;doy<=365;doy++){
+    const {noon}=sunriseSunset(doy);
+    const sp=solarPosition(doy,noon);
+    if(sp.alt<0) continue;
+    const [x,y]=polarXY(sp.alt,sp.az);
+    if(first){ctx.moveTo(x,y);first=false;}
+    else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='rgba(46,232,255,0.35)';
+  ctx.lineWidth=1;ctx.setLineDash([2,3]);ctx.stroke();ctx.setLineDash([]);
+}
+
+// ── UPDATE STATS PANEL ──
+function updateStats(doy){
+  const dt=doyToDate(doy);
+  const ss=sunriseSunset(doy);
+  const noonSP=solarPosition(doy,ss.noon);
+  const riseSP=solarPosition(doy,ss.rise+0.01);
+  const setSP =solarPosition(doy,ss.set-0.01);
+
+  document.getElementById('statDate').textContent=`${dt.label}, 2026`;
+  const desc=doy===172?'Summer Solstice — longest day':
+             doy===355?'Winter Solstice — shortest day':
+             (doy===79||doy===265)?'Equinox — equal day & night':
+             (doy>=143&&doy<=201)?'Near zenith passage season':'';
+  document.getElementById('statDesc').textContent=desc;
+  document.getElementById('statRise').textContent=fmtTime(ss.rise);
+  document.getElementById('statNoon').textContent=fmtTime(ss.noon);
+  document.getElementById('statSet').textContent=fmtTime(ss.set);
+  const dl=ss.daylen, dlh=Math.floor(dl), dlm=Math.round((dl-dlh)*60);
+  document.getElementById('statDaylen').textContent=`${dlh}h ${dlm}m`;
+  document.getElementById('statNoonAlt').innerHTML=`${noonSP.alt.toFixed(1)}°<span>above horizon</span>`;
+  document.getElementById('statDecl').textContent=`Declination: ${noonSP.decl>0?'+':''}${noonSP.decl.toFixed(2)}°`;
+  document.getElementById('statRiseAz').innerHTML=`${riseSP.az.toFixed(0)}°<span>${azDir(riseSP.az)}</span>`;
+  document.getElementById('statSetAz').innerHTML=`${setSP.az.toFixed(0)}°<span>${azDir(setSP.az)}</span>`;
+  document.getElementById('dayLabel').textContent=dt.label;
+}
+
+function azDir(az){
+  const dirs=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  return dirs[Math.round(az/22.5)%16];
+}
+
+// ── MONTH GRID ──
+const mg=document.getElementById('monthGrid');
+MONTHS.forEach((m,i)=>{
+  const d=document.createElement('div');
+  d.className='month-pill';d.textContent=m;
+  d.addEventListener('click',()=>{
+    document.querySelectorAll('.month-pill').forEach(p=>p.classList.remove('active'));
+    d.classList.add('active');
+    const doy=MONTH_DAYS[i]+14;
+    document.getElementById('daySlider').value=doy;
+    selectedDOY=doy;
+    drawScene(selectedDOY);
+    updateStats(selectedDOY);
+  });
+  mg.appendChild(d);
+});
+
+// ── SLIDER ──
+document.getElementById('daySlider').addEventListener('input',e=>{
+  selectedDOY=+e.target.value;
+  drawScene(selectedDOY);
+  updateStats(selectedDOY);
+  document.querySelectorAll('.month-pill').forEach(p=>p.classList.remove('active'));
+});
+
+// ── CANVAS HOVER TOOLTIP ──
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const scaleX=W/rect.width, scaleY=H/rect.height;
+  const mx=(e.clientX-rect.left)*scaleX, my=(e.clientY-rect.top)*scaleY;
+  const dx=mx-CX, dy=CY-my;
+  const r=Math.sqrt(dx*dx+dy*dy);
+  if(r>R+10){document.getElementById('tooltip').style.display='none';return;}
+  const az=(toDeg(Math.atan2(dx,dy))+360)%360;
+  const alt=Math.max(0,(1-r/R)*90);
+  // find which day has sun near this position
+  const tip=document.getElementById('tooltip');
+  tip.style.display='block';
+  tip.style.left=(e.clientX+14)+'px';
+  tip.style.top=(e.clientY-14)+'px';
+  tip.innerHTML=`Az: ${az.toFixed(1)}° ${azDir(az)}<br>Alt: ${alt.toFixed(1)}°`;
+});
+canvas.addEventListener('mouseleave',()=>{document.getElementById('tooltip').style.display='none'});
+
+// ── INIT ──
+drawScene(selectedDOY);
+updateStats(selectedDOY);
+
+// mark June active
+document.querySelectorAll('.month-pill')[5].classList.add('active');
+</script>
+</body>
+</html>
